@@ -32,6 +32,10 @@ Design research and decision ledger: [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Architecture
 
+![Decision Keeper architecture](docs/images/architecture.png)
+
+<sub>Source: [docs/images/architecture.svg](docs/images/architecture.svg). Text version below.</sub>
+
 ```
 Confluence pages ─┐  avi:confluence:created/updated:page
 Jira comments ────┼─ avi:jira:commented:issue ──> queue ─> Extractor (filter -> Forge LLM -> rules) ─> Decision Store (KVS entities)

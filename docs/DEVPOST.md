@@ -26,6 +26,8 @@ Decision Keeper is a Forge app and Rovo agent that:
 6. **Takes assignments.** Assign a Jira ticket to *Decision Keeper Reviewer* and it reviews it for drift, comments, labels it `decision-checked`, and hands it back to the reporter if it conflicts.
 
 ## How we built it
+![Architecture](https://raw.githubusercontent.com/Prasannaverse13/decision-keeper/main/docs/images/architecture.png)
+
 One shared TypeScript service layer (`src/core`) that every entry point calls: triggers, Rovo actions, MCP tools, the assignable agent bridge and UI Kit resolvers.
 
 - **Forge platform:** Node 26 runtime, KVS custom entities with 9 indexes (`decision`, `drift-alert`), plus a keyword index so search works without an LLM. Product event triggers (`avi:confluence:created/updated:page`, `avi:jira:created/updated:issue`, `avi:jira:commented:issue`), a daily `scheduledTrigger`, and an async-events `consumer` queue so each scan unit runs in its own invocation.
@@ -72,6 +74,7 @@ Rovo actions, skills, MCP and agent connectors compose well when actions are des
 Atlassian Forge · Forge UI Kit · Forge LLMs (Claude) · Rovo agents · Rovo actions & skills · Rovo MCP · Rovo agent connector (A2A) · Teamwork Graph connector + API · Forge KVS custom entities · Forge async events · Jira · Confluence · Bitbucket Cloud REST · TypeScript · Node.js · jose · Vercel
 
 ## Screenshots to attach
+0. Architecture diagram (docs/images/architecture.png)
 1. Jira issue panel with drift alert (DK-1)
 2. Confluence byline popup on ADR-003
 3. Decision Log (stats + table)
