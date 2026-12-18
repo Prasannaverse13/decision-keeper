@@ -1,0 +1,15 @@
+{
+  "name": "decision-keeper-agent-remote",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A2A 1.0 JSON-RPC endpoint for the Decision Keeper rovo:agentConnector. Verifies the Forge Invocation Token and forwards to the Decision Keeper Forge web trigger.",
+  "engines": { "node": ">=22.6" },
+  "scripts": {
+    "start": "node --experimental-strip-types server.ts",
+    "test": "node --experimental-strip-types --test test/*.test.ts"
+  },
+  "dependencies": {
+    "jose": "^6.1.0"
+  }
+}

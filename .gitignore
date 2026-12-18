@@ -1,0 +1,10 @@
+node_modules/
+remote/node_modules/
+.env
+.env.*
+*.log
+.forge/
+.bridge-url.local
+.vercel/
+remote/.vercel/
+remote/.env.local

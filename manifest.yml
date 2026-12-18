@@ -1,0 +1,548 @@
+app:
+  id: ari:cloud:ecosystem::app/df5527c9-5d00-428e-8cb3-b44d487d6fd4
+  runtime:
+    name: nodejs26.x
+    memoryMB: 512
+  licensing:
+    enabled: true
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+  rovo:
+    tag: dk
+    description: Team decision log with why-answers and drift checks for Jira, Confluence, Bitbucket
+    keywords:
+      - decisions
+      - adr
+      - drift
+      - why
+  storage:
+    entities:
+      - name: decision
+        attributes:
+          id:
+            type: string
+          title:
+            type: string
+          summary:
+            type: string
+          rationale:
+            type: string
+          alternatives:
+            type: any
+          tags:
+            type: any
+          primaryTag:
+            type: string
+          status:
+            type: string
+          product:
+            type: string
+          sourceId:
+            type: string
+          source:
+            type: any
+          decidedBy:
+            type: any
+          decidedAt:
+            type: string
+          linkedWork:
+            type: any
+          supersedes:
+            type: string
+          supersededBy:
+            type: string
+          confidence:
+            type: float
+          graphId:
+            type: string
+          graphSyncedAt:
+            type: string
+          createdAt:
+            type: string
+          updatedAt:
+            type: string
+        indexes:
+          - name: by-decided
+            range:
+              - decidedAt
+          - name: by-status
+            partition:
+              - status
+            range:
+              - decidedAt
+          - name: by-product
+            partition:
+              - product
+            range:
+              - decidedAt
+          - name: by-tag
+            partition:
+              - primaryTag
+            range:
+              - decidedAt
+          - name: by-source
+            partition:
+              - sourceId
+            range:
+              - decidedAt
+      - name: drift-alert
+        attributes:
+          id:
+            type: string
+          decisionId:
+            type: string
+          decisionTitle:
+            type: string
+          decisionUrl:
+            type: string
+          target:
+            type: any
+          targetId:
+            type: string
+          pairKey:
+            type: string
+          reason:
+            type: string
+          severity:
+            type: string
+          state:
+            type: string
+          commentPosted:
+            type: boolean
+          createdAt:
+            type: string
+          updatedAt:
+            type: string
+        indexes:
+          - name: by-target
+            partition:
+              - targetId
+            range:
+              - createdAt
+          - name: by-state
+            partition:
+              - state
+            range:
+              - createdAt
+          - name: by-pair
+            partition:
+              - pairKey
+            range:
+              - createdAt
+          - name: by-decision
+            partition:
+              - decisionId
+            range:
+              - createdAt
+
+modules:
+  # ---------------------------------------------------------------- Rovo agent
+  rovo:agent:
+    - key: decision-keeper-agent
+      name: Decision Keeper
+      description: Remembers why your team made each choice and warns you when work
+        drifts from it.
+      icon: resource:dk-icons;decision-keeper.svg
+      prompt: resource:dk-agent;prompt.txt
+      conversationStarters:
+        - Why did we choose our current database?
+        - Does this ticket conflict with any decision?
+        - Show active decisions about auth
+        - Record a decision
+      followUpPrompt: Suggest up to three short follow-up questions about the
+        decisions, their sources, or related work items.
+      actions:
+        - ask_why
+        - list_decisions
+        - get_decision
+        - check_drift
+        - record_decision
+        - mark_superseded
+      skills:
+        - decision-drift-review
+        - decision-archaeology
+
+  # ------------------------------------------- Reusable Rovo actions (= MCP tools)
+  action:
+    - key: ask_why
+      name: Ask why
+      function: ask-why
+      actionVerb: GET
+      description: |
+        Answer "why did we choose X?" questions from the team decision log. Returns matching decisions
+        with rationale, rejected options and source links. Use whenever a user asks why something is the way it is.
+      inputs:
+        question:
+          title: Question
+          type: string
+          required: true
+          description: The user's question, for example "Why did we pick Postgres?"
+    - key: list_decisions
+      name: List decisions
+      function: list-decisions
+      actionVerb: GET
+      description: |
+        List recorded team decisions, optionally filtered by topic tag, status, source product or free text.
+      inputs:
+        tag:
+          title: Tag
+          type: string
+          required: false
+          description: Topic tag such as database, auth, api, logging, infra
+        status:
+          title: Status
+          type: string
+          required: false
+          description: One of active, superseded, reverted, proposed
+        product:
+          title: Source product
+          type: string
+          required: false
+          description: One of confluence, jira, bitbucket, manual
+        query:
+          title: Search text
+          type: string
+          required: false
+          description: Free text to search decision titles, rationale and quotes
+        limit:
+          title: Limit
+          type: integer
+          required: false
+          description: Maximum number of decisions to return (default 10, max 50)
+    - key: get_decision
+      name: Get decision
+      function: get-decision
+      actionVerb: GET
+      description: |
+        Get one decision in full: rationale, rejected options, who decided, linked work, supersede chain,
+        open drift alerts and its Teamwork Graph links.
+      inputs:
+        decisionId:
+          title: Decision id
+          type: string
+          required: true
+          description: The decision id, which starts with dk_
+    - key: check_drift
+      name: Check drift
+      function: check-drift
+      actionVerb: GET
+      description: |
+        Check whether a Jira work item or a Bitbucket pull request goes against a past team decision.
+        Use when a user shares an issue or PR, or asks if their work conflicts with anything.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: false
+          description: Jira work item key such as DK-12. Defaults to the issue the user is
+            viewing.
+        prId:
+          title: Pull request
+          type: string
+          required: false
+          description: Bitbucket pull request written as repo#id, for example web-api#7
+    - key: record_decision
+      name: Record decision
+      function: record-decision
+      actionVerb: CREATE
+      description: |
+        Save a new team decision when the user states a decision and asks to record it. Detects duplicates
+        and automatically supersedes an older decision that this one reverses.
+      inputs:
+        title:
+          title: Title
+          type: string
+          required: true
+          description: Short name of the choice, for example "Use Postgres instead of
+            MongoDB"
+        rationale:
+          title: Rationale
+          type: string
+          required: false
+          description: Why the team made this choice
+        alternatives:
+          title: Rejected options
+          type: string
+          required: false
+          description: Options the team rejected, comma separated
+        tags:
+          title: Tags
+          type: string
+          required: false
+          description: Topic tags, comma separated
+        sourceUrl:
+          title: Source URL
+          type: string
+          required: false
+          description: Link to the page, issue or PR where it was decided
+    - key: mark_superseded
+      name: Mark superseded
+      function: mark-superseded
+      actionVerb: UPDATE
+      description: |
+        Mark an older decision as superseded by a newer decision.
+      inputs:
+        decisionId:
+          title: Old decision id
+          type: string
+          required: true
+          description: Id of the decision that is no longer valid
+        newDecisionId:
+          title: New decision id
+          type: string
+          required: true
+          description: Id of the decision that replaces it
+
+  # ------------------------------------------------------------- Rovo skills
+  rovo:skill:
+    - key: decision-drift-review
+      source:
+        dir: skills/decision-drift-review
+      dependencies:
+        tools:
+          - check_drift
+          - get_decision
+          - list_decisions
+    - key: decision-archaeology
+      source:
+        dir: skills/decision-archaeology
+      dependencies:
+        tools:
+          - ask_why
+          - get_decision
+          - list_decisions
+          - record_decision
+
+  # ---------------------------------------------------------------- MCP server
+  rovo:mcp:
+    - key: decision-keeper-mcp
+      name: Decision Keeper
+      tools:
+        - ask_why
+        - list_decisions
+        - get_decision
+        - check_drift
+        - record_decision
+        - mark_superseded
+
+  # ------------------------------------------- Assignable agent (Forge Remote Agent)
+  rovo:agentConnector:
+    - key: decision-keeper-assignee
+      name: Decision Keeper Reviewer
+      description: Assign a work item to me and I check it against your team's past
+        decisions, comment, label it decision-checked, and hand it back if it
+        conflicts.
+      icon: resource:dk-icons;decision-keeper.svg
+      conversationStarters:
+        - Review this work item against our decisions
+        - Why did we choose REST over GraphQL?
+      productContexts:
+        - jira
+      protocols:
+        agent2Agent:
+          version: '1.0'
+          jsonRpcTransport:
+            endpoint: dk-a2a
+            streaming: false
+  endpoint:
+    - key: dk-a2a
+      remote: dk-agent-remote
+      route:
+        path: /api/a2a
+
+  # ------------------------------------------------------------- Forge LLMs
+  llm:
+    - key: dk-llm
+      model:
+        - claude
+
+  # ------------------------------------------------------------ Teamwork Graph
+  graph:connector:
+    - key: decision-keeper-graph
+      name: Decision Keeper
+      capabilities:
+        replicatesPermissions: false
+        syncFidelity: append
+        supportsIncrementalSync: false
+      icons:
+        light: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+        dark: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      objectTypes:
+        - atlassian:document
+      datasource:
+        formConfiguration:
+          form:
+            - key: details
+              type: header
+              title: Decision Keeper
+              description: Publishes your team's recorded decisions to the Teamwork Graph as
+                documents linked to the people who made them and the Jira work
+                they affect. No external credentials are needed.
+              properties:
+                - key: nickname
+                  label: Connection nickname
+                  type: string
+                  isRequired: false
+          validateConnection:
+            function: graph-validate
+          instructions:
+            - Click Connect. Decision Keeper syncs every recorded decision and
+              keeps the graph up to date.
+        onConnectionChange:
+          function: graph-connection-change
+
+  # ---------------------------------------------------------------- Triggers
+  trigger:
+    - key: dk-confluence-page
+      function: on-confluence-page
+      events:
+        - avi:confluence:created:page
+        - avi:confluence:updated:page
+    - key: dk-jira-issue
+      function: on-jira-issue
+      events:
+        - avi:jira:created:issue
+        - avi:jira:updated:issue
+    - key: dk-jira-comment
+      function: on-jira-comment
+      events:
+        - avi:jira:commented:issue
+  scheduledTrigger:
+    - key: dk-daily-scan
+      function: scheduled-scan
+      interval: day
+  consumer:
+    - key: dk-scan-consumer
+      queue: dk-scan-queue
+      function: scan-consumer
+  webtrigger:
+    - key: bitbucket-webhook
+      function: on-bitbucket-pr
+      response:
+        type: dynamic
+    - key: agent-bridge
+      function: agent-bridge-fn
+      response:
+        type: dynamic
+
+  # ------------------------------------------------------------------- UI Kit
+  jira:issuePanel:
+    - key: dk-issue-panel
+      resource: issue-panel
+      render: native
+      resolver:
+        function: resolver
+      title: Decision Keeper
+      icon: resource:dk-icons;decision-keeper.svg
+  jira:globalPage:
+    - key: dk-decision-log
+      resource: decision-log
+      render: native
+      resolver:
+        function: resolver
+      title: Decision Log
+      icon: resource:dk-icons;decision-keeper.svg
+  jira:adminPage:
+    - key: dk-settings
+      resource: settings
+      render: native
+      resolver:
+        function: resolver
+      title: Decision Keeper
+  confluence:contentBylineItem:
+    - key: dk-byline
+      resource: byline
+      render: native
+      resolver:
+        function: resolver
+      title: Decisions
+      tooltip: Decisions recorded from this page
+      icon: resource:dk-icons;decision-keeper.svg
+
+  # --------------------------------------------------------------- Functions
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: ask-why
+      handler: index.askWhy
+    - key: list-decisions
+      handler: index.listDecisions
+    - key: get-decision
+      handler: index.getDecision
+    - key: check-drift
+      handler: index.checkDrift
+    - key: record-decision
+      handler: index.recordDecision
+    - key: mark-superseded
+      handler: index.markSuperseded
+    - key: on-confluence-page
+      handler: index.onConfluencePage
+    - key: on-jira-issue
+      handler: index.onJiraIssue
+    - key: on-jira-comment
+      handler: index.onJiraComment
+    - key: on-bitbucket-pr
+      handler: index.onBitbucketPR
+    - key: scheduled-scan
+      handler: index.scheduledScan
+    - key: scan-consumer
+      handler: index.scanConsumer
+      timeoutSeconds: 300
+    - key: agent-bridge-fn
+      handler: index.agentBridge
+    - key: graph-validate
+      handler: index.validateConnection
+    - key: graph-connection-change
+      handler: index.onConnectionChange
+
+resources:
+  - key: issue-panel
+    path: src/frontend/issuePanel.tsx
+  - key: decision-log
+    path: src/frontend/decisionLog.tsx
+  - key: settings
+    path: src/frontend/settings.tsx
+  - key: byline
+    path: src/frontend/confluenceByline.tsx
+  - key: dk-icons
+    path: resources/icons
+  - key: dk-agent
+    path: resources/agent
+
+remotes:
+  - key: dk-agent-remote
+    baseUrl: ${DK_AGENT_URL}
+    operations:
+      - compute
+
+environment:
+  variables:
+    - DK_AGENT_URL
+
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:confluence-content.all
+    - read:confluence-content.summary
+    - read:confluence-space.summary
+    - search:confluence
+    - read:page:confluence
+    - read:comment:confluence
+    - read:space:confluence
+    - write:object:jira
+    - read:object:jira
+    - delete:object:jira
+    - read:graph:issue:jira
+    - read:graph:page:confluence
+    - read:graph:user:atlassian
+    - read:graph:pull-request:external
+  external:
+    fetch:
+      backend:
+        - address: api.bitbucket.org
