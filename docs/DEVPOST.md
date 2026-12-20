@@ -8,7 +8,7 @@
 **Links**
 - Video (public YouTube, under 5 min): https://youtu.be/SC2e4fxxv5c
 - Install link: `<FORGE_SHARE_LINK>`
-- Marketplace listing / review ticket: `<MARKETPLACE_LINK_OR_TICKET>`
+- Marketplace listing / review ticket: https://ecosystem.atlassian.net/browse/ECOHELP-200488 (approval pending)
 - Repo: https://github.com/Prasannaverse13/decision-keeper
 
 ---
@@ -48,7 +48,7 @@ One shared TypeScript service layer (`src/core`) that every entry point calls: t
 - **Reads:** curated queries via `requestTeamworkGraph`: `jiraWorkItemHierarchy` + `jiraWorkItemLinkedExternalPullRequests` widen drift candidates with related work; `confluencePageOwners`, `confluencePageContributors` and `atlassianUserWorkItems` add people and work context to "why" answers and the detail view. `getObjectByExternalId` / index status confirm graph state in the UI.
 
 ### Bonus: Marketplace
-Submitted for listing as a paid-via-Atlassian Forge app (multi-app compatible apps must be paid). Review ticket: `<TICKET>`. See `docs/MARKETPLACE.md`.
+Submitted for listing as a paid-via-Atlassian Forge app (multi-app compatible apps must be paid). Review ticket: https://ecosystem.atlassian.net/browse/ECOHELP-200488. See `docs/MARKETPLACE.md`.
 
 ## Challenges we ran into
 - **Bitbucket can't join a Jira + Confluence multi-app.** We bridged it with REST, a token in secret storage, and a webhook into a web trigger.
