@@ -6,7 +6,7 @@
 **Bonus prizes:** Best Agents (Rovo / Assignable) · Best app with Atlassian MCP · Best Teamwork Graph integration · Best Marketplace published app
 
 **Links**
-- Video (public YouTube, under 5 min): `<YOUTUBE_URL>`
+- Video (public YouTube, under 5 min): https://youtu.be/SC2e4fxxv5c
 - Install link: `<FORGE_SHARE_LINK>`
 - Marketplace listing / review ticket: `<MARKETPLACE_LINK_OR_TICKET>`
 - Repo: https://github.com/Prasannaverse13/decision-keeper
@@ -74,13 +74,9 @@ Rovo actions, skills, MCP and agent connectors compose well when actions are des
 Atlassian Forge · Forge UI Kit · Forge LLMs (Claude) · Rovo agents · Rovo actions & skills · Rovo MCP · Rovo agent connector (A2A) · Teamwork Graph connector + API · Forge KVS custom entities · Forge async events · Jira · Confluence · Bitbucket Cloud REST · TypeScript · Node.js · jose · Vercel
 
 ## Screenshots to attach
-0. Architecture diagram (docs/images/architecture.png)
-1. Jira issue panel with drift alert (DK-1)
-2. Confluence byline popup on ADR-003
-3. Decision Log (stats + table)
-4. Decision detail with history + Teamwork Graph section
-5. Rovo chat: "Why did we pick Postgres?"
-6. Assignable agent comment on DK-2 + `decision-checked` label
-7. Bitbucket PR comment
-8. Claude Code calling `ask_why` over MCP
-9. Settings page
+Gallery images (1800×1200, 3:2) are generated in `D:\Codegeist\screenshots\` (not committed):
+1. decision-keeper-1-cover.png (thumbnail)
+2. decision-keeper-2-decision-log.png
+3. decision-keeper-3-drift-alert.png
+4. decision-keeper-4-ask-why.png
+5. decision-keeper-5-architecture.png
